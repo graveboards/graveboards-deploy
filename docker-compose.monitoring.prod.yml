@@ -6,3 +6,8 @@ services:
     prometheus:
         volumes:
             - ./monitoring/prometheus/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+            - ${PROMETHEUS_DATA_PATH}:/prometheus
+
+    loki:
+        volumes:
+            - ${LOKI_DATA_PATH}:/loki
