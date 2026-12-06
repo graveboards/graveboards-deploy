@@ -79,6 +79,27 @@ Access internal monitoring services via Grafana datasources or `ssh -L` tunnels.
 3. Set a strong Grafana admin password: `GRAFANA_ADMIN_PASSWORD=<strong-password>`
 4. Restart: `./deploy.sh up prod`
 
+**Alert routing:**
+
+| Severity | Delivered to | Repeat | Resolved message |
+| --- | --- | --- | --- |
+| `critical` | Discord | 4h | yes |
+| `warning` | Discord | 12h | yes |
+| `info` | Prometheus/Grafana only | — | — |
+
+Every rule carries `severity` and `component` labels. `info` alerts stay queryable in Prometheus and visible in Grafana but never post to Discord. The default route is warning.
+
+Silence planned maintenance or a deploy from the host:
+
+```bash
+docker exec graveboards-alertmanager amtool silence add \
+  --alertmanager.url=http://localhost:9093 \
+  --comment="deploy" --duration=15m \
+  'cluster="graveboards"'
+```
+
+There is intentionally no "new error type" alert. `errors_total` is a process-local counter, so its label cardinality collapses on every backend restart and climbs back as normal error types recur; comparing cardinality over time reports restarts, not new failure modes. Use the Error Types panel in Grafana instead.
+
 ---
 
 ## Commands

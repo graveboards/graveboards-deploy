@@ -1,288 +1,396 @@
 groups:
-    - name: graveboards-alerts
+    - name: graveboards-availability
       rules:
           - alert: ServiceDown
             expr: up{job="graveboards-backend"} == 0
             for: 2m
             labels:
                 severity: critical
+                component: backend
             annotations:
                 summary: "Graveboards backend is down"
-                description: "The Graveboards backend service has been unreachable for more than 2 minutes."
-
-          - alert: PrometheusDown
-            expr: up{job="prometheus"} == 0
-            for: 2m
-            labels:
-                severity: critical
-            annotations:
-                summary: "Prometheus is down"
-                description: "Prometheus has been unreachable for more than 2 minutes."
-
-          - alert: AlertmanagerDown
-            expr: up{job="alertmanager"} == 0
-            for: 2m
-            labels:
-                severity: critical
-            annotations:
-                summary: "Alertmanager is down"
-                description: "Alertmanager has been unreachable for more than 2 minutes."
-
-          - alert: NodeExporterDown
-            expr: up{job="node"} == 0
-            for: 2m
-            labels:
-                severity: warning
-            annotations:
-                summary: "Node exporter is down"
-                description: "Node exporter has been unreachable for more than 2 minutes."
-
-          - alert: PostgresExporterDown
-            expr: up{job="postgres"} == 0
-            for: 2m
-            labels:
-                severity: warning
-            annotations:
-                summary: "Postgres exporter is down"
-                description: "Postgres exporter has been unreachable for more than 2 minutes."
-
-          - alert: RedisExporterDown
-            expr: up{job="redis"} == 0
-            for: 2m
-            labels:
-                severity: warning
-            annotations:
-                summary: "Redis exporter is down"
-                description: "Redis exporter has been unreachable for more than 2 minutes."
-
-          - alert: LokiDown
-            expr: loki_process_up == 0
-            for: 2m
-            labels:
-                severity: critical
-            annotations:
-                summary: "Loki is down"
-                description: "Loki has been unreachable for more than 2 minutes."
-
-          - alert: HighLatencyP95
-            expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 2
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High API latency (p95 > 2s)"
-                description: "The 95th percentile API response time has exceeded 2 seconds for more than 5 minutes."
-
-          - alert: HighErrorRate
-            expr: |
-                sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (job)
-                /
-                sum(rate(http_requests_total[5m])) by (job)
-                > 0.05
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High error rate (>5%)"
-                description: "More than 5% of requests are returning 5xx errors over the last 5 minutes."
-
-          - alert: DatabasePoolExhaustion
-            expr: db_pool_checked_out / db_pool_size > 0.9
-            for: 1m
-            labels:
-                severity: critical
-            annotations:
-                summary: "Database connection pool near exhaustion"
-                description: "More than 90% of database connections are checked out."
-
-          - alert: RedisDown
-            expr: redis_up == 0
-            for: 1m
-            labels:
-                severity: critical
-            annotations:
-                summary: "Redis is down"
-                description: "Redis exporter reports Redis is unreachable."
+                description: "Prometheus has been unable to scrape the backend for 2 minutes."
 
           - alert: PostgresDown
             expr: pg_up == 0
-            for: 1m
+            for: 2m
             labels:
                 severity: critical
+                component: database
             annotations:
                 summary: "PostgreSQL is down"
-                description: "Postgres exporter reports PostgreSQL is unreachable."
+                description: "The Postgres exporter reports PostgreSQL is unreachable."
 
-          - alert: OSUAPIDown
-            expr: |
-                sum(rate(osu_api_requests_total{status_code=~"5.."}[5m])) by (job)
-                /
-                sum(rate(osu_api_requests_total[5m])) by (job)
-                > 0.5
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High osu! API error rate (>50%)"
-                description: "More than 50% of osu! API requests are failing."
-
-          - alert: DaemonServiceDown
-            expr: daemon_service_running == 0
-            for: 1m
+          - alert: RedisDown
+            expr: redis_up == 0
+            for: 2m
             labels:
                 severity: critical
+                component: cache
             annotations:
-                summary: "Daemon service {{ $labels.service }} is down"
-                description: "The {{ $labels.service }} daemon service has stopped running."
+                summary: "Redis is down"
+                description: "The Redis exporter reports Redis is unreachable."
 
-          - alert: DaemonJobFailureRateHigh
+          - alert: LokiDown
+            expr: up{job="loki"} == 0
+            for: 5m
+            labels:
+                severity: warning
+                component: logging
+            annotations:
+                summary: "Loki is down"
+                description: "Prometheus has been unable to scrape Loki for 5 minutes; logs are not being ingested."
+
+          - alert: NodeExporterDown
+            expr: up{job="node"} == 0
+            for: 5m
+            labels:
+                severity: warning
+                component: host
+            annotations:
+                summary: "Node exporter is down"
+                description: "Host metrics are missing; the exporter has been unreachable for 5 minutes."
+
+          - alert: PostgresExporterDown
+            expr: up{job="postgres"} == 0
+            for: 5m
+            labels:
+                severity: warning
+                component: database
+            annotations:
+                summary: "Postgres exporter is down"
+                description: "Database metrics are missing; the exporter has been unreachable for 5 minutes."
+
+          - alert: RedisExporterDown
+            expr: up{job="redis"} == 0
+            for: 5m
+            labels:
+                severity: warning
+                component: cache
+            annotations:
+                summary: "Redis exporter is down"
+                description: "Redis metrics are missing; the exporter has been unreachable for 5 minutes."
+
+          - alert: PrometheusDown
+            expr: up{job="prometheus"} == 0
+            for: 5m
+            labels:
+                severity: critical
+                component: monitoring
+            annotations:
+                summary: "Prometheus is down"
+                description: "Prometheus cannot scrape itself. This alert may not be delivered while Prometheus is the only alert source."
+
+          - alert: AlertmanagerDown
+            expr: up{job="alertmanager"} == 0
+            for: 5m
+            labels:
+                severity: critical
+                component: monitoring
+            annotations:
+                summary: "Alertmanager is down"
+                description: "Alertmanager is unreachable, so alerts are not being delivered."
+
+    - name: graveboards-application
+      rules:
+          - alert: HighErrorRate
             expr: |
-                sum(rate(daemon_jobs_total{status="failure"}[10m])) by (service)
-                /
-                sum(rate(daemon_jobs_total[10m])) by (service)
-                > 0.5
+                (
+                  sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+                  /
+                  sum(rate(http_requests_total[5m]))
+                ) > 0.05
+                and
+                sum(rate(http_requests_total[5m])) > 0.1
             for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "High daemon job failure rate for {{ $labels.service }}"
-                description: "More than 50% of daemon jobs have been failing for {{ $labels.service }} over the last 10 minutes."
+                summary: "5xx rate above 5%"
+                description: "More than 5% of HTTP responses have been 5xx for 10 minutes (minimum 0.1 req/s)."
 
-          - alert: DaemonJobDurationHigh
-            expr: histogram_quantile(0.95, sum(rate(daemon_job_duration_seconds_bucket[10m])) by (le, service)) > 300
+          - alert: CriticalErrorRate
+            expr: |
+                (
+                  sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+                  /
+                  sum(rate(http_requests_total[5m]))
+                ) > 0.25
+                and
+                sum(rate(http_requests_total[5m])) > 0.1
+            for: 5m
+            labels:
+                severity: critical
+                component: backend
+            annotations:
+                summary: "5xx rate above 25%"
+                description: "A quarter of HTTP responses have been 5xx for 5 minutes."
+
+          - alert: ServerErrorRateHigh
+            expr: sum(rate(http_requests_total{status_code=~"5.."}[5m])) > 0.5
             for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "Daemon job duration p95 high for {{ $labels.service }}"
-                description: "The 95th percentile job duration for {{ $labels.service }} has exceeded 5 minutes for over 10 minutes."
+                summary: "Sustained 5xx rate above 0.5/s"
+                description: "The absolute 5xx rate is high even when the percentage is below the ratio threshold."
 
-          - alert: HighCPUUsage
-            expr: rate(process_cpu_seconds_total[5m]) > 0.8
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High CPU usage (>80%)"
-                description: "The process has been using more than 80% CPU for 5 minutes."
-
-          - alert: HighMemoryUsage
-            expr: process_resident_memory_bytes > 3.5 * 1024 * 1024 * 1024
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High memory usage (>3.5GB)"
-                description: "The process is using more than 3.5GB of resident memory."
-
-          - alert: RateLimitBlockRateHigh
+          - alert: HighLatencyP95
             expr: |
-                sum(rate(rate_limit_attempts_total{result="blocked"}[5m])) by (job)
-                /
-                sum(rate(rate_limit_attempts_total[5m])) by (job)
-                > 0.1
-            for: 5m
-            labels:
-                severity: info
-            annotations:
-                summary: "High rate limit block rate (>10%)"
-                description: "More than 10% of requests are being rate limited."
-
-          - alert: ErrorRateHigh
-            expr: job:errors:rate5m > 1
-            for: 5m
+                histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 2
+                and
+                sum(rate(http_request_duration_seconds_count[5m])) > 0.1
+            for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "Elevated application error rate"
-                description: "errors_total is firing at more than 1/s for 5 minutes — check Errors row on API & Requests."
+                summary: "API p95 latency above 2s"
+                description: "The 95th percentile response time has exceeded 2 seconds for 10 minutes."
 
-          - alert: NewErrorTypeAppeared
-            expr: count(count by (error_type) (errors_total)) > count(count by (error_type) (errors_total offset 1h))
+          - alert: DatabasePoolExhaustion
+            expr: db_pool_checked_out / db_pool_size > 0.9
+            for: 5m
+            labels:
+                severity: critical
+                component: database
+            annotations:
+                summary: "Database connection pool above 90%"
+                description: "More than 90% of database connections have been checked out for 5 minutes."
+
+          - alert: BackendRestarted
+            expr: changes(process_start_time_seconds{job="graveboards-backend"}[1h]) > 0
             for: 0m
             labels:
                 severity: info
+                component: backend
             annotations:
-                summary: "A new error_type has appeared in the last hour"
-                description: "The distinct error_type cardinality on errors_total increased — check for a new failure mode."
+                summary: "Backend restarted in the last hour"
+                description: "process_start_time_seconds changed. Counters reset on restart, which explains error-type cardinality changes; this is not itself a failure."
 
-          - alert: SearchHighLatency
-            expr: job:search_duration:p95_5m > 2
+          - alert: BackendCPUHigh
+            expr: rate(process_cpu_seconds_total{job="graveboards-backend"}[5m]) > 0.8
             for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "Search p95 latency high for scope {{ $labels.scope }}"
-                description: "Search queries for scope {{ $labels.scope }} have exceeded 2s p95 for 10 minutes."
+                summary: "Backend process above 0.8 CPU cores"
+                description: "The backend has used more than 0.8 cores for 10 minutes."
 
-          - alert: OsuApiErrorTypeRatioHigh
-            expr: job:osu_api_errors:ratio5m > 0.2
+          - alert: BackendMemoryHigh
+            expr: process_resident_memory_bytes{job="graveboards-backend"} > 3.5e9
             for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "osu! API structured error ratio high"
-                description: "More than 20% of osu! API calls are producing structured errors (osu_api_errors_total) over 10 minutes — complements OSUAPIDown."
-
-          - alert: OsuApiRateLimited
-            expr: sum(rate(osu_api_rate_limited_total[5m])) > 0
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "osu! API is rate limiting Graveboards"
-                description: "osu!'s API (or its CDN) has been answering with HTTP 429 for 5 minutes — the app is backing off. If this persists, the OAuth client (33835) may be blocked."
-
-          - alert: RateLimitRetryStorm
-            expr: job:rate_limit_retries:rate5m > 5
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "High osu! API rate-limit retry rate for {{ $labels.endpoint }}"
-                description: "Graveboards is retrying rate-limited osu! API calls frequently — the app may be throttled by osu!."
+                summary: "Backend resident memory above 3.5 GB"
+                description: "The backend process has held more than 3.5 GB of resident memory for 10 minutes."
 
           - alert: HighClientErrorRate
-            expr: job:http_requests_4xx:ratio5m > 0.25
+            expr: |
+                (
+                  sum(rate(http_requests_total{status_code=~"4.."}[5m]))
+                  /
+                  sum(rate(http_requests_total[5m]))
+                ) > 0.25
+                and
+                sum(rate(http_requests_total[5m])) > 0.1
+            for: 15m
+            labels:
+                severity: info
+                component: backend
+            annotations:
+                summary: "4xx rate above 25%"
+                description: "A quarter of responses have been client errors for 15 minutes. Check for a bad client release or API misuse."
+
+          - alert: RateLimitBlockRateHigh
+            expr: |
+                (
+                  sum(rate(rate_limit_attempts_total{result="blocked"}[5m]))
+                  /
+                  sum(rate(rate_limit_attempts_total[5m]))
+                ) > 0.1
             for: 10m
             labels:
                 severity: info
+                component: backend
             annotations:
-                summary: "High 4xx rate (>25%)"
-                description: "A quarter of requests are client errors — could indicate API misuse, a bad client release, or a broken integration."
-
-          - alert: PostgresCacheHitRatioLow
-            expr: job:pg_cache:hit_ratio5m < 0.90
-            for: 15m
-            labels:
-                severity: warning
-            annotations:
-                summary: "Postgres buffer cache hit ratio low"
-                description: "Cache hit ratio has been below 90% for 15 minutes — may indicate memory pressure or a query regression."
-
-          - alert: RedisEvictionsSpike
-            expr: rate(redis_evicted_keys_total[5m]) > 0
-            for: 5m
-            labels:
-                severity: warning
-            annotations:
-                summary: "Redis is evicting keys"
-                description: "Redis has evicted keys in the last 5 minutes — check maxmemory policy and memory headroom."
+                summary: "Rate-limit block rate above 10%"
+                description: "More than 10% of requests have been blocked by rate limiting for 10 minutes."
 
           - alert: AuthLockoutSpike
             expr: job:auth_rate_limit:lockout_rate5m > 0.1
-            for: 5m
+            for: 10m
             labels:
                 severity: warning
+                component: backend
             annotations:
-                summary: "Elevated auth lockout rate"
-                description: "IPs are being locked out for auth failures faster than usual — possible credential-stuffing or brute-force attempt."
+                summary: "Auth lockout rate elevated"
+                description: "IPs are being locked out faster than 0.1/s for 10 minutes; possible credential stuffing."
+
+    - name: graveboards-daemon
+      rules:
+          - alert: DaemonServiceDown
+            expr: daemon_service_running == 0
+            for: 2m
+            labels:
+                severity: critical
+                component: daemon
+            annotations:
+                summary: "Daemon service {{ $labels.service }} is down"
+                description: "The {{ $labels.service }} daemon service has not been running for 2 minutes."
 
           - alert: DaemonJobCriticalFailureRate
             expr: sum(rate(daemon_jobs_total{status="critical"}[10m])) by (service) > 0
             for: 5m
             labels:
                 severity: critical
+                component: daemon
             annotations:
                 summary: "Critical daemon job failures for {{ $labels.service }}"
-                description: "{{ $labels.service }} has recorded critical-severity job failures in the last 10 minutes."
+                description: "{{ $labels.service }} has recorded critical job failures in the last 10 minutes."
+
+          - alert: DaemonJobFailureRateHigh
+            expr: |
+                (
+                  sum(rate(daemon_jobs_total{status="failure"}[10m])) by (service)
+                  /
+                  sum(rate(daemon_jobs_total[10m])) by (service)
+                ) > 0.5
+                and
+                sum(rate(daemon_jobs_total[10m])) by (service) > 0.01
+            for: 15m
+            labels:
+                severity: warning
+                component: daemon
+            annotations:
+                summary: "Daemon job failure rate above 50% for {{ $labels.service }}"
+                description: "More than half of {{ $labels.service }} jobs have failed for 15 minutes."
+
+          - alert: DaemonJobDurationHigh
+            expr: histogram_quantile(0.95, sum(rate(daemon_job_duration_seconds_bucket[10m])) by (le, service)) > 300
+            for: 15m
+            labels:
+                severity: warning
+                component: daemon
+            annotations:
+                summary: "Daemon job p95 duration above 5m for {{ $labels.service }}"
+                description: "The 95th percentile job duration for {{ $labels.service }} has exceeded 5 minutes for 15 minutes."
+
+    - name: graveboards-upstream
+      rules:
+          - alert: OSUAPIDown
+            expr: |
+                (
+                  sum(rate(osu_api_requests_total{status_code=~"5.."}[5m])) by (job)
+                  /
+                  sum(rate(osu_api_requests_total[5m])) by (job)
+                ) > 0.5
+                and
+                sum(rate(osu_api_requests_total[5m])) by (job) > 0.1
+            for: 5m
+            labels:
+                severity: warning
+                component: upstream
+            annotations:
+                summary: "osu! API error rate above 50%"
+                description: "More than half of osu! API requests have failed for 5 minutes."
+
+          - alert: OsuApiErrorTypeRatioHigh
+            expr: |
+                job:osu_api_errors:ratio5m > 0.2
+                and
+                sum(rate(osu_api_requests_total[5m])) > 0.1
+            for: 10m
+            labels:
+                severity: warning
+                component: upstream
+            annotations:
+                summary: "osu! API structured error ratio above 20%"
+                description: "More than 20% of osu! API calls have produced structured errors for 10 minutes."
+
+          - alert: OsuApiRateLimited
+            expr: sum(rate(osu_api_rate_limited_total[5m])) > 0.05
+            for: 10m
+            labels:
+                severity: warning
+                component: upstream
+            annotations:
+                summary: "osu! API is rate limiting Graveboards"
+                description: "osu!'s API has answered with HTTP 429 at more than 0.05/s for 10 minutes."
+
+          - alert: RateLimitRetryStorm
+            expr: job:rate_limit_retries:rate5m > 5
+            for: 10m
+            labels:
+                severity: warning
+                component: upstream
+            annotations:
+                summary: "High osu! API rate-limit retry rate for {{ $labels.endpoint }}"
+                description: "Graveboards is retrying rate-limited osu! API calls more than 5 times/s for 10 minutes."
+
+    - name: graveboards-infrastructure
+      rules:
+          - alert: PostgresCacheHitRatioLow
+            expr: job:pg_cache:hit_ratio5m < 0.90
+            for: 30m
+            labels:
+                severity: warning
+                component: database
+            annotations:
+                summary: "Postgres buffer cache hit ratio below 90%"
+                description: "The cache hit ratio has been below 90% for 30 minutes."
+
+          - alert: RedisEvictionsSpike
+            expr: rate(redis_evicted_keys_total[5m]) > 0.1
+            for: 10m
+            labels:
+                severity: warning
+                component: cache
+            annotations:
+                summary: "Redis is evicting keys"
+                description: "Redis has evicted keys at more than 0.1/s for 10 minutes."
+
+          - alert: HostDiskSpaceLow
+            expr: |
+                (
+                  node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~"/etc/.*"}
+                  /
+                  node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~"/etc/.*"}
+                ) < 0.10
+            for: 15m
+            labels:
+                severity: warning
+                component: host
+            annotations:
+                summary: "Disk space below 10% on {{ $labels.mountpoint }}"
+                description: "{{ $labels.mountpoint }} has less than 10% free space."
+
+          - alert: HostDiskSpaceCritical
+            expr: |
+                (
+                  node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~"/etc/.*"}
+                  /
+                  node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~"/etc/.*"}
+                ) < 0.05
+            for: 5m
+            labels:
+                severity: critical
+                component: host
+            annotations:
+                summary: "Disk space below 5% on {{ $labels.mountpoint }}"
+                description: "{{ $labels.mountpoint }} has less than 5% free space."
+
+          - alert: HostMemoryPressure
+            expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+            for: 10m
+            labels:
+                severity: warning
+                component: host
+            annotations:
+                summary: "Host available memory below 10%"
+                description: "Less than 10% of host memory has been available for 10 minutes."
